@@ -146,7 +146,9 @@ Escalón real de 90 a 150 mm, una corrida de cada controlador, banda de ±10 mm:
 El PID responde más rápido. El ESO sostiene mejor la posición (con la bola en 90 mm el error rms fue 1,5 mm contra 8,8 mm del PID) y mueve menos la viga. En estas corridas la referencia se movió a mano con el slider y se pasó de 150 mm, lo que infla el sobrepico de las dos. Son corridas únicas: la comparación es indicativa, no concluyente.
 
 <p align="center">
-  <img src="docs/comparacion_real.png" alt="Respuesta real de PID y SF + ESO" width="640">
+  <img src="r1.png" width="45%" />
+  <img src="r2.png" width="45%" />
+
 </p>
 
 ## Limitaciones
