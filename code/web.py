@@ -1,15 +1,5 @@
-"""web.py - servidor HTTP minimo para el ESP32 (MicroPython). Sirve pagina.html y una API JSON.
+# web.py - servidor HTTP minimo para el ESP32 (MicroPython). Sirve pagina.html y una API JSON.
 
-Corre en un hilo aparte (tarea de FreeRTOS) del lazo de control; ambos comparten el diccionario ESTADO.
-
-Rutas:
-    /                 la pagina (pagina.html, guardada en el ESP32)
-    /estado           estado actual en JSON
-    /set?ref=NNN      referencia en mm (la que se usa si fuente = app)
-    /modo?m=...       pid | eso | stop
-    /fuente?f=...     app | slider   (de donde sale la referencia)
-Todas las rutas que cambian algo devuelven tambien el estado.
-"""
 import socket
 import time
 
@@ -194,7 +184,7 @@ def atender_pendientes(s, maximo=2):
         except OSError:
             return
         try:
-            _atender(cl, 0.15)           # corto: un cliente mudo no debe frenar el control
+            _atender(cl, 0.15)    
         except Exception as e:
             print("web:", e)
         finally:
