@@ -1,15 +1,4 @@
-"""controladores.py - logica de control del ball and beam, SIN hardware.
-
-Es Python puro (solo math): corre igual en MicroPython (ESP32) y en el computador.
-Lo que se prueba en la simulacion es EXACTAMENTE este codigo, el mismo que corre en la placa.
-
-Convenciones (SI):
-  y     [m]   distancia del sensor a la bola
-  r     [m]   referencia
-  theta [rad] angulo de la viga; positivo = el extremo del servo baja, la bola se aleja
-              del sensor y 'y' aumenta
-Modelo: y'' = kb * theta   (kb en m/s^2 por rad; ver kb_bola)
-"""
+# controladores.py - logica de control del ball and beam, SIN hardware.
 
 
 def limitar(x, lo, hi):
