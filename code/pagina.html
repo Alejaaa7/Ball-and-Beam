@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Ball and beam</title>
+<style>
+  :root {
+    --paper: #eef1f3;
+    --panel: #fbfcfc;
+    --ink: #1c2733;
+    --ink2: #566370;
+    --rule: #d5dbe0;
+    --alu: #c9d1d8;
+    --alu-edge: #9aa6b1;
+    --pos: #0b6e8a;
+    --stop: #c62828;
+    --font: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #10171d; --panel: #18212a; --ink: #e7edf2; --ink2: #9fb0be; --rule: #2a3641;
+      --alu: #56636f; --alu-edge: #7a8894; --pos: #4cc3e0; --stop: #ef5350;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #10171d; --panel: #18212a; --ink: #e7edf2; --ink2: #9fb0be; --rule: #2a3641;
+    --alu: #56636f; --alu-edge: #7a8894; --pos: #4cc3e0; --stop: #ef5350;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.45 var(--font); font-variant-numeric: tabular-nums;
+    touch-action: manipulation;
+  }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--pos); outline-offset: 2px; }
+
+  .app { max-width: 1040px; margin: 0 auto; padding: 16px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 880px) {
+    .app { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; padding: 28px 24px; align-items: start; }
+    header, .alerta { grid-column: 1 / -1; }
+  }
+
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: 1.6rem; font-weight: 650; letter-spacing: -0.015em; }
+  .enlace { display: inline-flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 0.9rem; }
+  .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--stop); flex: none; }
+  .enlace.ok .punto { background: var(--pos); }
+
+  .alerta { margin: 0; padding: 12px 14px; border-left: 4px solid var(--stop); background: color-mix(in srgb, var(--stop) 12%, var(--panel)); border-radius: 4px; }
+  .alerta[hidden] { display: none; }
+
+  /* ---------- instrumento ---------- */
+  .instrumento { background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; padding: 16px 16px 12px; }
+  .estado { margin: 0 0 4px; color: var(--ink2); font-size: 0.95rem; min-height: 1.4em; }
+  .viga-wrap { margin: 0 -4px; touch-action: none; cursor: pointer; }
+  .viga-wrap[data-bloqueada="1"] { cursor: default; }
+  svg.viga { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
+  .viga .alu { fill: var(--alu); stroke: var(--alu-edge); stroke-width: 1; }
+  .viga .zona { fill: var(--pos); opacity: 0.10; }
+  .viga .laser { stroke: #e0343f; stroke-width: 1.4; opacity: 0.55; }
+  .viga .ref { stroke: var(--ink2); stroke-width: 1.4; stroke-dasharray: 4 3; }
+  .viga .ref-punta { fill: var(--ink2); }
+  .viga .bola { fill: var(--pos); }
+  .viga .brillo { fill: #fff; opacity: 0.35; }
+  .viga .base { stroke: var(--alu-edge); stroke-width: 2; }
+  .viga .soporte { fill: var(--alu); stroke: var(--alu-edge); }
+  .viga .sensor { fill: var(--ink); }
+  .inactivo .viga .bola, .inactivo .viga .laser { opacity: 0.35; }
+
+  dl.lecturas { margin: 6px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  dl.lecturas div { min-width: 0; }
+  dl.lecturas dt { color: var(--ink2); font-size: 0.82rem; }
+  dl.lecturas dd { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+  dl.lecturas dd small { font-size: 0.8rem; font-weight: 500; color: var(--ink2); margin-left: 2px; }
+  @media (max-width: 420px) { dl.lecturas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .grafica { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .grafica-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .grafica h2 { margin: 0; font-size: 0.98rem; font-weight: 600; }
+  .leyenda { display: flex; gap: 14px; color: var(--ink2); font-size: 0.85rem; }
+  .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .leyenda i { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--pos); border-radius: 2px; }
+  .leyenda i.r { border-top: 2px dashed var(--ink2); }
+  .lienzo-wrap { position: relative; margin-top: 8px; }
+  canvas { display: block; width: 100%; height: 210px; touch-action: pan-y; }
+  .tip { position: absolute; top: 0; left: 0; pointer-events: none; background: var(--ink); color: var(--panel); padding: 6px 9px; border-radius: 6px; font-size: 0.82rem; white-space: nowrap; display: none; }
+
+  /* ---------- controles ---------- */
+  .controles { display: grid; gap: 22px; }
+  .controles h2 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 650; }
+  .modos { display: grid; gap: 8px; }
+  .modo { display: block; width: 100%; text-align: left; padding: 12px 14px; min-height: 56px; border: 1.5px solid var(--rule); background: var(--panel); border-radius: 8px; cursor: pointer; }
+  .modo b { display: block; font-weight: 600; }
+  .modo span { display: block; color: var(--ink2); font-size: 0.86rem; }
+  .modo[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+  .modo[aria-pressed="true"] span { color: color-mix(in srgb, var(--panel) 72%, transparent); }
+  .parar { width: 100%; min-height: 52px; border: 0; border-radius: 8px; background: var(--stop); color: #fff; font-weight: 650; font-size: 1.05rem; cursor: pointer; }
+  button:disabled, input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .ref-valor { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  .ref-valor output { font-size: 2rem; font-weight: 650; letter-spacing: -0.02em; }
+  .ref-valor small { color: var(--ink2); }
+  input[type="range"] { width: 100%; height: 44px; margin: 0; accent-color: var(--pos); }
+  .rango { display: flex; justify-content: space-between; color: var(--ink2); font-size: 0.82rem; margin-top: -4px; }
+  .fuente { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 12px; border: 1.5px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .fuente button { padding: 10px 8px; min-height: 44px; border: 0; background: var(--panel); cursor: pointer; }
+  .fuente button + button { border-left: 1.5px solid var(--rule); }
+  .fuente button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+  .nota { color: var(--ink2); font-size: 0.86rem; margin: 8px 0 0; }
+
+  .pie { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; color: var(--ink2); font-size: 0.86rem; }
+  .pie button { padding: 9px 14px; min-height: 44px; border: 1.5px solid var(--rule); background: var(--panel); border-radius: 8px; cursor: pointer; }
+
+  @media (prefers-reduced-motion: no-preference) { .modo, .parar, .fuente button { transition: background-color .15s, color .15s; } }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>Ball and beam</h1>
+    <span class="enlace" id="enlace"><i class="punto"></i><span id="enlaceTxt">Buscando el ESP32</span></span>
+  </header>
+
+  <p class="alerta" id="alerta" role="alert" hidden></p>
+
+  <section class="instrumento" id="instrumento" aria-label="Estado en vivo">
+    <p class="estado" id="estado">Esperando datos del ESP32</p>
+
+    <div class="viga-wrap" id="vigaWrap" title="Toca la viga para fijar la referencia">
+      <svg class="viga" viewBox="0 16 420 130" role="img" aria-label="Viga con la bola y la referencia">
+        <line class="base" x1="10" y1="140" x2="410" y2="140"/>
+        <rect class="soporte" x="26" y="88" width="16" height="52" rx="2"/>
+        <line class="base" x1="394" y1="96" x2="394" y2="140" style="stroke-width:3"/>
+        <g id="gViga">
+          <rect class="alu" x="34" y="84" width="360" height="9" rx="2"/>
+          <rect class="zona" id="zona" x="100" y="84" width="200" height="9"/>
+          <rect class="sensor" x="20" y="62" width="14" height="22" rx="2"/>
+          <line class="laser" id="laser" x1="34" y1="73" x2="120" y2="73"/>
+          <line class="ref" id="refLinea" x1="200" y1="30" x2="200" y2="84"/>
+          <path class="ref-punta" id="refPunta" d="M194 24 L206 24 L200 34 Z"/>
+          <circle class="bola" id="bola" cx="150" cy="66" r="18"/>
+          <circle class="brillo" id="brillo" cx="144" cy="59" r="5"/>
+        </g>
+      </svg>
+    </div>
+
+    <dl class="lecturas">
+      <div><dt>Bola</dt><dd><span id="vY">-</span><small>mm</small></dd></div>
+      <div><dt>Referencia</dt><dd><span id="vR">-</span><small>mm</small></dd></div>
+      <div><dt>Error</dt><dd><span id="vE">-</span><small>mm</small></dd></div>
+      <div><dt>Viga</dt><dd><span id="vT">-</span><small>grados</small></dd></div>
+    </dl>
+
+    <div class="grafica">
+      <div class="grafica-cab">
+        <h2>Últimos 30 segundos</h2>
+        <div class="leyenda"><span><i></i>Bola</span><span><i class="r"></i>Referencia</span></div>
+      </div>
+      <div class="lienzo-wrap" id="lienzoWrap">
+        <canvas id="lienzo" aria-label="Gráfica de la posición de la bola y la referencia"></canvas>
+        <div class="tip" id="tip"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="controles">
+    <section aria-labelledby="hCtl">
+      <h2 id="hCtl">Controlador</h2>
+      <div class="modos">
+        <button class="modo" data-modo="pid" aria-pressed="false"><b>PID</b><span>Ajuste algebraico de polos</span></button>
+        <button class="modo" data-modo="eso" aria-pressed="false"><b>Estados con observador</b><span>Estima la velocidad y las perturbaciones</span></button>
+      </div>
+      <button class="parar" id="parar" style="margin-top:8px">Parar</button>
+    </section>
+
+    <section aria-labelledby="hRef">
+      <h2 id="hRef">Referencia</h2>
+      <div class="ref-valor"><output id="refOut">-</output><small>mm desde el sensor</small></div>
+      <input type="range" id="refSlider" min="90" max="310" step="1" value="200" aria-label="Referencia en milímetros">
+      <div class="rango"><span id="rMin">90</span><span id="rMax">310</span></div>
+      <div class="fuente" role="group" aria-label="Origen de la referencia">
+        <button data-fuente="app" aria-pressed="true">Desde la app</button>
+        <button data-fuente="slider" aria-pressed="false">Slider físico</button>
+      </div>
+      <p class="nota" id="notaFuente">También puedes tocar la viga para fijar la referencia.</p>
+    </section>
+
+    <div class="pie">
+      <button id="csv">Descargar datos (CSV)</button>
+      <span id="info"></span>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const NOMBRE = { pid: "PID", eso: "estados con observador", stop: "detenido" };
+  const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // geometria del dibujo de la viga (viewBox 420 x 150): pivote a la izquierda, 400 mm -> 360 unidades
+  const PX0 = 34, PXMM = 0.9, RADIO_MM = 20, EXAGERA = 6;
+
+  let est = null, conectado = false, arrastrando = false, enviarT = 0, ultimaT = -1;
+  let serie = [], todo = [], t0 = null;
+  const vis = { y: null, r: null, th: 0 };
+
+  // ---------------- red ----------------
+  async function api(ruta) {
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 1500);
+    try {
+      const r = await fetch(ruta, { cache: "no-store", signal: ctl.signal });
+      return await r.json();
+    } finally { clearTimeout(to); }
+  }
+  async function sondear() {
+    try { alRecibir(await api("/estado")); }
+    catch (e) { conectado = false; pintarEstado(); }
+    setTimeout(sondear, 250);
+  }
+  async function orden(ruta) {
+    try { alRecibir(await api(ruta)); } catch (e) { conectado = false; pintarEstado(); }
+  }
+
+  function alRecibir(d) {
+    est = d; conectado = true;
+    const ahora = performance.now();
+    if (d.modo === "stop") ultimaT = -1;
+    else if (d.t > 0 && d.t !== ultimaT) {
+      ultimaT = d.t;
+      if (t0 === null) t0 = ahora;
+      const m = { t: ahora, y: d.y_mm, r: d.r_mm, th: d.theta_deg, modo: d.modo };
+      serie.push(m); todo.push(m);
+      if (todo.length > 8000) todo.shift();
+    }
+    const corte = ahora - 30000;
+    while (serie.length && serie[0].t < corte) serie.shift();
+    if (vis.y === null) { vis.y = d.y_mm; vis.r = d.r_mm || d.ref_mm; }
+    pintarEstado();
+  }
+
+  // ---------------- interfaz ----------------
+  function pintarEstado() {
+    const e = $("#enlace");
+    e.classList.toggle("ok", conectado);
+    $("#enlaceTxt").textContent = conectado ? "Conectado" : "Sin conexión con el ESP32";
+    $("#instrumento").classList.toggle("inactivo", !conectado || !est || est.modo === "stop");
+    document.querySelectorAll("button, input").forEach((b) => { if (b.id !== "csv") b.disabled = !conectado; });
+    if (!est) return;
+    const corriendo = est.modo !== "stop";
+    $("#estado").textContent = !conectado ? "Sin conexión: revisa que el ESP32 siga encendido."
+      : corriendo ? "Controlando con " + NOMBRE[est.modo] : "Detenido. Elige un controlador para empezar.";
+    const al = $("#alerta");
+    al.hidden = !est.alerta; al.textContent = est.alerta || "";
+    document.querySelectorAll(".modo").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === est.modo)));
+    document.querySelectorAll(".fuente button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fuente === est.fuente)));
+
+    const s = $("#refSlider");
+    s.min = est.y_min_mm; s.max = est.y_max_mm;
+    $("#rMin").textContent = est.y_min_mm; $("#rMax").textContent = est.y_max_mm;
+    const porApp = est.fuente === "app";
+    s.disabled = !conectado || !porApp;
+    $("#vigaWrap").dataset.bloqueada = porApp ? "0" : "1";
+    $("#notaFuente").textContent = porApp ? "También puedes tocar la viga para fijar la referencia."
+      : "La referencia la manda el slider del montaje.";
+    if (!arrastrando) s.value = est.ref_mm;
+    $("#refOut").textContent = porApp ? Math.round(+s.value) : (corriendo ? Math.round(est.r_mm) : "-");
+    $("#info").textContent = "Lazo " + est.ts_ms + " ms, retrasos " + est.retrasos + ", " + est.ip;
+
+    if (corriendo) {
+      $("#vY").textContent = est.y_mm.toFixed(0);
+      $("#vR").textContent = est.r_mm.toFixed(0);
+      $("#vE").textContent = (est.r_mm - est.y_mm).toFixed(1);
+      $("#vT").textContent = est.theta_deg.toFixed(2);
+    } else {
+      ["#vY", "#vR", "#vE", "#vT"].forEach((q) => ($(q).textContent = "-"));
+    }
+  }
+
+  document.querySelectorAll(".modo").forEach((b) => b.addEventListener("click", () => orden("/modo?m=" + b.dataset.modo)));
+  $("#parar").addEventListener("click", () => orden("/modo?m=stop"));
+  document.querySelectorAll(".fuente button").forEach((b) => b.addEventListener("click", () => orden("/fuente?f=" + b.dataset.fuente)));
+
+  function fijarReferencia(mm) {
+    const s = $("#refSlider");
+    mm = Math.max(+s.min, Math.min(+s.max, Math.round(mm)));
+    s.value = mm; $("#refOut").textContent = mm;
+    const ahora = performance.now();
+    if (ahora - enviarT > 90) { enviarT = ahora; orden("/set?ref=" + mm); }
+    else { clearTimeout(fijarReferencia.t); fijarReferencia.t = setTimeout(() => { enviarT = performance.now(); orden("/set?ref=" + mm); }, 100); }
+  }
+  const sl = $("#refSlider");
+  sl.addEventListener("input", () => { arrastrando = true; fijarReferencia(+sl.value); });
+  sl.addEventListener("change", () => { arrastrando = false; });
+
+  // tocar o arrastrar sobre la viga fija la referencia (el centro de la bola queda sobre el toque)
+  const wrap = $("#vigaWrap"), svg = wrap.querySelector("svg");
+  function mmDesdeToque(ev) {
+    const r = svg.getBoundingClientRect();
+    const x = (ev.clientX - r.left) / r.width * 420;
+    return (x - PX0) / PXMM - RADIO_MM;       // la lectura es a la superficie de la bola
+  }
+  let tocando = false;
+  wrap.addEventListener("pointerdown", (ev) => {
+    if (!est || est.fuente !== "app" || !conectado) return;
+    tocando = true; arrastrando = true; wrap.setPointerCapture(ev.pointerId); fijarReferencia(mmDesdeToque(ev));
+  });
+  wrap.addEventListener("pointermove", (ev) => { if (tocando) fijarReferencia(mmDesdeToque(ev)); });
+  const soltar = () => { tocando = false; arrastrando = false; };
+  wrap.addEventListener("pointerup", soltar); wrap.addEventListener("pointercancel", soltar);
+
+  $("#csv").addEventListener("click", () => {
+    if (!todo.length) { alert("Todavía no hay datos: elige un controlador y vuelve a intentar."); return; }
+    const base = todo[0].t;
+    const filas = ["t_s,controlador,ref_mm,y_mm,theta_deg"].concat(todo.map((m) =>
+      [((m.t - base) / 1000).toFixed(2), m.modo, m.r, m.y, m.th].join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([filas.join("\n")], { type: "text/csv" }));
+    a.download = "ball_and_beam.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  // ---------------- dibujo de la viga ----------------
+  const gViga = $("#gViga"), bola = $("#bola"), brillo = $("#brillo"), laser = $("#laser");
+  const refLinea = $("#refLinea"), refPunta = $("#refPunta"), zona = $("#zona");
+  function dibujarViga() {
+    if (!est || vis.y === null) return;
+    const xc = (mm) => PX0 + (mm + RADIO_MM) * PXMM;      // centro de la bola para una lectura dada
+    const corriendo = est.modo !== "stop";
+    const y = corriendo ? est.y_mm : vis.y, r = est.fuente === "app" ? est.ref_mm : (corriendo ? est.r_mm : est.ref_mm);
+    const k = reducido ? 1 : 0.35;
+    vis.y += (y - vis.y) * k; vis.r += (r - vis.r) * k; vis.th += ((corriendo ? est.theta_deg : 0) - vis.th) * k;
+    gViga.setAttribute("transform", "rotate(" + (vis.th * EXAGERA).toFixed(2) + " 34 84)");
+    const cx = xc(vis.y);
+    bola.setAttribute("cx", cx); brillo.setAttribute("cx", cx - 6); laser.setAttribute("x2", cx - 18);
+    const rx = xc(vis.r);
+    refLinea.setAttribute("x1", rx); refLinea.setAttribute("x2", rx);
+    refPunta.setAttribute("d", "M" + (rx - 6) + " 24 L" + (rx + 6) + " 24 L" + rx + " 34 Z");
+    zona.setAttribute("x", PX0 + est.y_min_mm * PXMM); zona.setAttribute("width", (est.y_max_mm - est.y_min_mm) * PXMM);
+  }
+
+  // ---------------- grafica ----------------
+  const cv = $("#lienzo"), ctx = cv.getContext("2d"), tip = $("#tip");
+  let hoverX = null;
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function dibujarGrafica() {
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const lo = (est ? est.y_min_mm : 90) - 20, hi = (est ? est.y_max_mm : 310) + 20;
+    const L = 34, R = 8, T = 8, B = 22, pw = W - L - R, ph = H - T - B;
+    const ahora = performance.now();
+    const X = (t) => L + (1 - (ahora - t) / 30000) * pw, Y = (v) => T + (1 - (v - lo) / (hi - lo)) * ph;
+    ctx.font = "12px " + css("--font"); ctx.textBaseline = "middle";
+    const clip = () => { ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip(); };
+    ctx.strokeStyle = css("--rule"); ctx.fillStyle = css("--ink2"); ctx.lineWidth = 1;
+    for (let v = Math.ceil(lo / 50) * 50; v <= hi; v += 50) {
+      const yy = Math.round(Y(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W - R, yy); ctx.stroke();
+      ctx.textAlign = "right"; ctx.fillText(v, L - 6, yy);
+    }
+    ctx.textBaseline = "alphabetic";
+    [[0, "-30 s", "left"], [10, "-20", "center"], [20, "-10", "center"], [30, "ahora", "right"]].forEach(([s, txt, al]) => { ctx.textAlign = al; ctx.fillText(txt, L + (s / 30) * pw, H - 5); });
+    if (serie.length < 2) {
+      ctx.fillStyle = css("--ink2"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("Elige un controlador para ver la posición de la bola", L + pw / 2, T + ph / 2); return;
+    }
+    const trazo = (clave, color, ancho, dash) => {
+      ctx.beginPath(); ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = ancho; ctx.lineJoin = "round";
+      serie.forEach((m, i) => { const x = X(m.t), y = Y(m[clave]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+    clip();
+    trazo("r", css("--ink2"), 1.6, [5, 4]);
+    trazo("y", css("--pos"), 2.2, []);
+    ctx.restore();
+    if (hoverX !== null) {
+      let best = serie[0], d = 1e9;
+      serie.forEach((m) => { const dd = Math.abs(X(m.t) - hoverX); if (dd < d) { d = dd; best = m; } });
+      const x = X(best.t);
+      ctx.strokeStyle = css("--ink2"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
+      [["y", css("--pos")], ["r", css("--ink2")]].forEach(([c, col]) => {
+        ctx.fillStyle = css("--panel"); ctx.strokeStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, Y(best[c]), 4, 0, 7); ctx.fill(); ctx.stroke();
+      });
+      tip.style.display = "block";
+      tip.textContent = ((best.t - ahora) / 1000).toFixed(1) + " s   Bola " + best.y.toFixed(0) + " mm   Referencia " + best.r.toFixed(0) + " mm";
+      const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(W - tw, x - tw / 2)) + "px";
+    } else tip.style.display = "none";
+  }
+  cv.addEventListener("pointermove", (ev) => { hoverX = ev.clientX - cv.getBoundingClientRect().left; });
+  cv.addEventListener("pointerleave", () => { hoverX = null; });
+
+  function cuadro() { dibujarViga(); dibujarGrafica(); requestAnimationFrame(cuadro); }
+  pintarEstado();
+  sondear();
+  requestAnimationFrame(cuadro);
+})();
+</script>
+</body>
+</html>
