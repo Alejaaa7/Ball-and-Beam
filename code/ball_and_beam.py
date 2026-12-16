@@ -1,22 +1,5 @@
-"""ball_and_beam.py - firmware MicroPython (ESP32) del ball and beam.
+# ball_and_beam.py - firmware MicroPython (ESP32) del ball and beam.
 
-Basado en la idea del repo leo-berte/ball_and_beam (lazo a periodo fijo, referencia, PID con
-derivada filtrada, anti-windup, servo en grados), pero con: modelo propio, ganancias calculadas,
-sensor VL53L0X en mm, un segundo controlador (estados + observador extendido) y calibracion.
-
-Archivos que van en el ESP32 (en la misma carpeta que vl53l0x_nb.py):
-    ball_and_beam.py   controladores.py
-
-Pasos (desde Thonny, con el archivo abierto, F5, y luego en la consola):
-    centrar()            servo al centro; el brazo debe quedar horizontal y la barra vertical
-    medir_ruido()        lee el sensor quieto (ruido y tiempo por lectura)
-    probar_sentido()     el extremo del SERVO debe BAJAR un poco; si sube, SIGNO_SERVO = -1
-    calibrar()           mide kb y el centro del servo con la bola (te pide ponerla)
-    res = correr("eso", 40)   control con estados + observador, 40 s (mueve el slider)
-    res = correr("pid", 40)   control PID
-    volcar(res)               imprime CSV para graficar y comparar en el informe
-Parar: Ctrl+C (el servo vuelve al centro).
-"""
 import time
 import math
 from array import array
@@ -31,40 +14,38 @@ try:
 except ImportError:
     import vl53l0x_nb
 
-# ============================ CONFIGURACION ============================
-# --- pines ---
+
+# pines
 PIN_SDA, PIN_SCL = 21, 22
 PIN_SERVO = 18
-PIN_SLIDER = 34                # ADC1 (32-39); el ADC2 no sirve con WiFi
+PIN_SLIDER = 34  
 
-# --- geometria medida (m) ---
-D_BRAZO = 0.013                # eje del servo -> tornillo de la barra (segundo hueco)
-L_VIGA = 0.425                 # perno de giro -> tornillo de la barra (CONFIRMAR con regla)
-ALFA_MAX_DEG = 70              # limite por software del giro del brazo (mas es perder linealidad)
+# geometria medida (m)
+D_BRAZO = 0.013                
+L_VIGA = 0.425                 
+ALFA_MAX_DEG = 70              
 
-# --- servo ---
-CENTRO_US = 1530               # pulso con la viga horizontal (calibrar() lo ajusta)
-US_POR_GRADO = 11.0            # us por grado del brazo (MG90S ~ 10.5-11.1)
-SIGNO_SERVO = -1                # -1 si al subir el pulso el extremo del servo SUBE
+# servo
+CENTRO_US = 1530               
+US_POR_GRADO = 11.0            
+SIGNO_SERVO = -1               
 
-# --- bola / modelo: y'' = KB * theta ---
-# Bola maciza de 40 mm: rodando sobre el fondo plano kb = 7.0; si NO cabe en el canal y rueda
-# apoyada en los dos bordes (35 mm) kb baja a ~3.6 (C.kb_bola(0.020, 0.035)).
-KB = 5.0                       # valor intermedio de partida; calibrar() lo mide de verdad
+# bola / modelo: y'' = KB * theta
+KB = 5.0                      
 
-# --- control ---
-TS = 0.05                      # s, periodo del lazo (20 Hz; la lectura del VL53L0X toma ~33 ms)
-P_PID, TF_PID = 1.0, 0.2       # polos del PID (triple en -p) y filtro de la derivada [s]
-P_ESO, WO_ESO = 1.25, 3.5      # polos de estados (dobles en -p) y ancho de banda del observador
-TAU_U = 0.1                    # s, filtro de la orden al servo (menos vibracion del brazo)
-V_REF, A_REF = 0.06, 0.04      # m/s y m/s^2 maximos de la referencia
+# control
+TS = 0.05                      
+P_PID, TF_PID = 1.0, 0.2       
+P_ESO, WO_ESO = 1.25, 3.5      
+TAU_U = 0.1                 
+V_REF, A_REF = 0.06, 0.04      
 
-# --- recorrido de la bola (lectura del sensor = distancia a la SUPERFICIE de la bola) ---
-Y_MIN_MM, Y_MAX_MM = 90, 310   # extremos del slider (revisa con la bola en los topes)
+
+Y_MIN_MM, Y_MAX_MM = 90, 310  
 SLIDER_INVERTIDO = False
-# ======================================================================
 
-TH_MAX = math.asin(D_BRAZO * math.sin(math.radians(ALFA_MAX_DEG)) / L_VIGA)   # rad (~1.65 grados)
+
+TH_MAX = math.asin(D_BRAZO * math.sin(math.radians(ALFA_MAX_DEG)) / L_VIGA) 
 
 
 def _iniciar_hw():
@@ -93,7 +74,7 @@ def servo_us(us):
     pwm.duty_u16(int(us / 20000.0 * 65535))
 
 
-servo_us(CENTRO_US)            # al cargar el archivo el servo va al centro
+servo_us(CENTRO_US)         
 
 
 def theta_a_us(theta):
@@ -121,14 +102,14 @@ def probar_sentido(grados=1.0, seg=4):
     print("Si subio en vez de bajar: SIGNO_SERVO = -1")
 
 
-# ----------------------------- sensores -----------------------------
+
 def leer_medida():
     """Devuelve (y [m], valida). La lectura del VL53L0X bloquea ~33 ms."""
     try:
         r = sensor.range
     except Exception:
         return 0.0, False
-    if r is None or r < 20 or r > 1500:      # 8190/8191 = fuera de rango
+    if r is None or r < 20 or r > 1500:      
         return 0.0, False
     return r / 1000.0, True
 
@@ -168,7 +149,7 @@ def medir_ruido(n=100):
         print("OJO: la lectura tarda casi lo que dura el lazo; sube TS a %.2f" % ((dt + 15) / 1000.0))
 
 
-# ----------------------------- calibracion -----------------------------
+
 def ajuste_cuadratico(ts, ys):
     """Minimos cuadrados de y = c0 + c1 t + c2 t^2. Devuelve c2."""
     n = len(ts)
@@ -234,7 +215,7 @@ def calibrar(grados=1.0, dur=1.8):
     if kb < 0:
         print("kb < 0: el servo esta al reves. Pon SIGNO_SERVO = -1 y repite.")
         return None
-    th_off = (a1 + a2) / (2.0 * kb)                    # viga no nivelada con el servo en el centro
+    th_off = (a1 + a2) / (2.0 * kb)               
     nuevo_centro = theta_a_us(-th_off)
     print("kb medido = %.2f m/s^2/rad  (diseno: %.2f)" % (kb, KB))
     print("viga desnivelada %.2f grados -> CENTRO_US %.0f -> %.0f" % (math.degrees(th_off), CENTRO_US, nuevo_centro))
@@ -247,7 +228,6 @@ def calibrar(grados=1.0, dur=1.8):
     return KB, CENTRO_US
 
 
-# ----------------------------- control -----------------------------
 def correr(modo="eso", segundos=40, objetivo_mm=None, cada=4):
     """modo: 'eso' (estados + observador) o 'pid'. Referencia: slider, o objetivo_mm fijo.
     cada: imprime una linea cada 'cada' muestras (0 = no imprime)."""
@@ -313,8 +293,6 @@ def volcar(res, cada=1):
         print("%.2f,%.1f,%.1f,%.3f" % (L_t[i], L_r[i] * 1000, L_y[i] * 1000, math.degrees(L_th[i])))
 
 
-# print(__doc__.split("Pasos")[0].strip().split("\n")[0])
-# print("Listo. Funciones: centrar(), medir_ruido(), probar_sentido(), calibrar(), correr('eso'|'pid', seg), volcar(res)")
 
 def diagnostico(grados=3.0, seg=4):
     """Inclina la viga y muestra y(t). Pon la bola quieta cerca del SENSOR."""
