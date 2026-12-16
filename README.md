@@ -59,9 +59,7 @@ Alimentación: sensor y slider a 3,3 V; servo a 5 V desde una fuente externa; **
 | `web.py` | Servidor HTTP mínimo y conexión WiFi o punto de acceso |
 | `pagina.html` | Interfaz web (sin dependencias externas) |
 | `servidor_minimo.py` | Prueba de red del ESP32, sin control |
-| `prueba_hardware.py` | Pruebas de sensor, servo y slider |
 | `modelo_simulacion.py` | Simulación en Python (computador) de los dos controladores |
-| `datos/` | Datos reales de las corridas (CSV) |
 
 ## Modelo
 
