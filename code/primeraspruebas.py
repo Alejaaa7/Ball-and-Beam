@@ -1,20 +1,18 @@
 # Pruebas de hardware para el ball and beam (MicroPython en ESP32)
 # Ejecutar cada prueba por separado desde la consola (REPL) o descomentando la ultima linea.
-# Ajusta los pines a como hayas cableado.
-#
-# ANTES de probar el servo: desconectalo de la varilla de la viga.
+
 
 from machine import Pin, I2C, PWM, ADC
 import time
 
-# ---------- Pines (cambialos si usas otros) ----------
+# Pines
 PIN_SDA = 21      # VL53L0X
 PIN_SCL = 22      # VL53L0X
 PIN_SERVO = 18    # senal del servo
 PIN_SLIDER = 34   # slider/potenciometro: usar un pin ADC1 (32-39)
 
 
-# ---------- Prueba 1: el sensor aparece en el bus I2C ----------
+# Prueba 1: el sensor aparece en el bus I2C 
 def prueba_i2c():
     i2c = I2C(0, sda=Pin(PIN_SDA), scl=Pin(PIN_SCL), freq=400000)
     dirs = i2c.scan()
@@ -26,7 +24,7 @@ def prueba_i2c():
     return i2c
 
 
-# ---------- Prueba 2: servo (barrido suave y corto) ----------
+# Prueba 2: servo (barrido suave y corto) 
 def pulso_servo(pwm, us):
     # Periodo de 20 ms (50 Hz): duty = us / 20000
     pwm.duty_u16(int(us / 20000 * 65535))
@@ -42,7 +40,7 @@ def prueba_servo():
     pwm.deinit()
 
 
-# ---------- Prueba 3: lectura del slider ----------
+# Prueba 3: lectura del slider 
 def prueba_slider(segundos=10):
     adc = ADC(Pin(PIN_SLIDER))
     adc.atten(ADC.ATTN_11DB)   # rango ~0-3.3 V
