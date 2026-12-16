@@ -1,13 +1,5 @@
-"""app_web.py - interfaz web por WiFi para el ball and beam (MicroPython, ESP32).
+# app_web.py - interfaz web por WiFi para el ball and beam (MicroPython, ESP32).
 
-El ESP32 sirve una pagina; la abres en el navegador del celular o del computador, en la misma red.
-Usa tu ball_and_beam.py tal como lo tienes (KB, CENTRO_US, SIGNO_SERVO, ganancias...), no lo modifica.
-
-Archivos en el ESP32:  ball_and_beam.py  controladores.py  web.py  pagina.html  app_web.py
-Uso: abre este archivo en Thonny, escribe tu WiFi abajo y ejecuta con F5. Imprime la direccion a abrir.
-     Si no logra entrar a tu WiFi, crea su propia red (WIFI_AP) y el celular se conecta a ella.
-Parar todo: Ctrl+C (el servo vuelve al centro).
-"""
 import time
 import math
 
@@ -18,14 +10,14 @@ except ImportError:
     import ball_and_beam as bb
     import web
 
-# ======================== CONFIGURACION ========================
+
 WIFI_SSID = "TU_WIFI"
 WIFI_CLAVE = "TU_CLAVE"
-AP_NOMBRE = "BallAndBeam"      # red propia si no entra a tu WiFi
-AP_CLAVE = "ballbeam123"       # minimo 8 caracteres
+AP_NOMBRE = "BallAndBeam"      
+AP_CLAVE = "ballbeam123"       
 PUERTO = 80
-USAR_HILO = False              # False: el lazo atiende la web entre ciclos (mas simple y seguro)
-# ================================================================
+USAR_HILO = False              
+
 
 E = web.ESTADO
 
