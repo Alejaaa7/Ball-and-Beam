@@ -1,13 +1,5 @@
-"""
-Ball and beam - simulacion con la geometria REAL medida y los controladores de controladores.py
-(el mismo codigo que corre en el ESP32).
+# Ball and beam - simulacion con la geometria REAL medida y los controladores de controladores.py.
 
-Geometria: brazo del servo d = 13 mm (segundo hueco), barra (varilla) 125 mm, viga ~425 mm entre
-el perno de giro y el tornillo de la barra, bola de 40 mm.
-  theta = asin( d*sin(alfa) / L )    (alfa: giro del brazo; con la barra vertical en reposo)
-Dos casos para kb (hay que confirmar si la bola cabe en el canal): sobre el fondo (7.0) o apoyada en
-los bordes (3.6). Los controladores se disenan con un kb intermedio y se prueba que aguanten ambos.
-"""
 import math
 import random
 import sys
